@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Tourbegleitung BOKU</title>
+    <style>
+        /* SPERRE GEGEN SYSTEMWEITE SCHRIFTSKALIERUNG */
+        html {
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
+
+        /* HIGH CONTRAST OUTDOOR DARK MODE */
+        :root {
+            --bg-color: #121212;
+            --text-color: #FFFFFF;
+            --primary-accent: #00FFCC; /* Bright Cyan */
+            --secondary-accent: #FFF500; /* Bright Yellow */
+            --danger-color: #FF3333;
+            --success-color: #33FF33; /* Bright Green */
+            --card-bg: #1E1E1E;
+            --button-border: #555555;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh; /* Dynamic Viewport Height */
+            overflow: hidden;
+        }
+
+        /* --- 1. EXTRAS BAR & DRAWER (TOP) --- */
+        #admin-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #000;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 2px solid var(--button-border);
+            z-index: 10;
+        }
+
+        #db-counter {
+            font-weight: bold;
+            color: var(--primary-accent);
+            font-size: 1.3rem;
+        }
+
+        .btn-toggle-admin {
+            background-color: #333;
+            color: white;
+            border: 2px solid var(--button-border);
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        #admin-drawer {
+            background-color: var(--card-bg);
+            border: 3px solid var(--secondary-accent);
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 8px;
+            z-index: 9;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            height: calc(100dvh - 85px);
+        }
+
+        .admin-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .btn-admin-action {
+            height: 50px; /* Compact height */
+            font-size: 1rem; /* Reduced font size */
+            font-weight: bold;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-export { background-color: var(--success-color); color: black; }
+        .btn-clear { background-color: var(--danger-color); color: white; }
+
+        /* --- 2. BACK BUTTON (BELOW ADMIN - ALIGNED TO GIANT BUTTON LAYOUT) --- */
+        #back-button-container {
+            margin-top: 10px;
+            min-height: 110px;
+            height: 110px;
+        }
+        
+        /* Ensures the container fully collapses to 0px height when hidden */
+        #back-button-container.hidden {
+            display: none !important;
+        }
+
+        .btn-back {
+            width: 100%;
+            height: 110px; /* Explicit 110px height */
+            min-height: 110px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            background-color: #2a1111;
+            color: var(--danger-color);
+            border: 3px solid var(--danger-color);
+            border-radius: 18px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* --- NEW: TOP WIZARD CONTAINER --- */
+        #top-wizard-container {
+            display: flex;
+            flex-direction: column;
+            margin-top: 10px;
+        }
+
+        /* --- SPACER --- */
+        .spacer {
+            flex-grow: 1;
+        }
+
+        /* --- 3. WIZARD CONTAINER --- */
+        #wizard-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding-bottom: env(safe-area-inset-bottom, 15px);
+        }
+
+        .step-title {
+            font-size: 1.9rem;
+            text-align: center;
+            margin-bottom: 15px;
+            color: var(--primary-accent);
+            font-weight: bold;
+            text-transform: uppercase;
+            border-bottom: 2px solid #333;
+            padding-bottom: 8px;
+        }
+
+        /* --- GIANT BUTTONS FOR GLOVES --- */
+        .grid-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .full-width-btn {
+            width: 100%;
+            margin-bottom: 12px;
+        }
+
+        #step-2-p2 .full-width-btn {
+            margin-top: 12px;
+            margin-bottom: 0;
+        }
+
+        .btn-giant {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 3px solid var(--button-border);
+            border-radius: 18px;
+            font-size: 1.9rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px 5px;
+            min-height: 110px; /* Exact 110px height */
+            height: 110px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .btn-giant:active, .btn-giant.selected {
+            background-color: var(--primary-accent);
+            color: #000000;
+            border-color: #FFFFFF;
+        }
+
+        /* Memory State (Success style on going Back) */
+        .btn-giant.previously-selected {
+            background-color: var(--success-color) !important;
+            color: #000000 !important;
+            border-color: #FFFFFF !important;
+        }
+
+        /* --- NUMPAD LAYOUT (COMPACT KEY HEIGHT) --- */
+        .numpad-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .numpad-display {
+            background-color: #000;
+            border: 3px solid var(--primary-accent);
+            border-radius: 12px;
+            padding: 15px;
+            font-size: 3rem;
+            text-align: right;
+            font-family: monospace;
+            color: var(--primary-accent);
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .numpad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .btn-num {
+            background-color: #222;
+            color: white;
+            border: 2px solid #555;
+            font-size: 2.2rem;
+            padding: 10px;
+            min-height: 90px; /* Reduced to requested 90px */
+            height: 90px;
+            border-radius: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-num-action {
+            background-color: #333;
+            color: var(--secondary-accent);
+        }
+
+        .btn-num-ok {
+            background-color: var(--success-color);
+            color: black;
+            font-size: 2.2rem;
+        }
+
+        /* --- SUMMARY & SAVE STEP --- */
+        .summary-box {
+            background-color: var(--card-bg);
+            border: 3px solid var(--secondary-accent);
+            border-radius: 18px;
+            padding: 22px;
+            margin-bottom: 15px;
+            font-size: 1.6rem;
+        }
+
+        .summary-item {
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px dashed #555;
+            padding-bottom: 6px;
+        }
+
+        .summary-label { color: #aaaaaa; }
+        .summary-value { font-weight: bold; color: var(--secondary-accent); }
+
+        /* Style for manual timestamp refresh button */
+        .btn-refresh-timestamp {
+            width: 100%;
+            height: 60px;
+            min-height: 60px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            background-color: #222;
+            color: var(--secondary-accent);
+            border: 3px solid var(--secondary-accent);
+            border-radius: 14px;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn-refresh-timestamp:active {
+            background-color: var(--secondary-accent);
+            color: #000000;
+        }
+
+        .note-container {
+            margin-bottom: 15px;
+        }
+
+        .note-input {
+            width: 100%;
+            background-color: #222;
+            color: white;
+            border: 3px solid var(--button-border);
+            border-radius: 12px;
+            padding: 10px 18px; /* Compact padding */
+            font-size: 1.5rem;
+            resize: none;
+        }
+
+        .btn-save {
+            background-color: #00FF33;
+            color: black;
+            font-size: 2.4rem;
+            font-weight: bold;
+            width: 100%;
+            border-radius: 18px;
+            padding: 26px;
+            border: none;
+            box-shadow: 0 6px 15px rgba(0, 255, 50, 0.3);
+            text-transform: uppercase;
+        }
+
+        /* --- DATA TABLE --- */
+        #data-preview-container {
+            margin-top: 10px;
+            background-color: #000;
+            border: 2px solid var(--button-border);
+            border-radius: 8px;
+            overflow-y: auto;
+            flex-grow: 1;
+            height: 100%;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #222;
+            text-align: left;
+        }
+
+        th { color: var(--primary-accent); }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- --- 1. EXTRAS BAR (TOP) --- -->
+    <div id="admin-bar">
+        <span id="db-counter">Einträge: 0</span>
+        <button class="btn-toggle-admin" onclick="toggleAdminDrawer()">Extras</button>
+    </div>
+
+    <!-- Collapsible Extras Panel -->
+    <div id="admin-drawer" class="hidden">
+        <div class="admin-buttons">
+            <button class="btn-admin-action btn-export" onclick="exportToCSV()">CSV EXPORT</button>
+            <button class="btn-admin-action btn-clear" onclick="clearDatabase()">DATEN LÖSCHEN</button>
+        </div>
+        <!-- Full-screen Table view inside Admin area -->
+        <div id="data-preview-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Zeit</th>
+                        <th>Volumen</th>
+                        <th>Füllhöhe u. O.K.</th>
+                        <th>Notiz</th>
+                    </tr>
+                </thead>
+                <tbody id="data-table-body">
+                    <!-- Rows populated by JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- --- 2. BACK BUTTON (BELOW ADMIN) --- -->
+    <div id="back-button-container" class="hidden">
+        <button id="nav-back-btn" class="btn-back hidden" onclick="goBack()">⬅ Zurück</button>
+    </div>
+
+    <!-- --- NEW: TOP WIZARD CONTAINER (DIRECTLY BELOW ADMIN/BACK) --- -->
+    <div id="top-wizard-container" class="hidden">
+        <!-- TOP STEP 1: START, ENDE, NOTIZ -->
+        <div id="top-step-1" class="top-wizard-step hidden">
+            <div class="grid-options" style="margin-bottom: 12px;">
+                <button id="top-btn-start" class="btn-giant" onclick="selectStart()">START</button>
+                <button id="top-btn-ende" class="btn-giant" onclick="selectEnde()">ENDE</button>
+            </div>
+            <button id="top-btn-notiz" class="btn-giant full-width-btn" onclick="selectNotiz()">NOTIZ</button>
+        </div>
+        <!-- TOP STEP 2: PROBE -->
+        <div id="top-step-2" class="top-wizard-step hidden">
+            <button id="top-btn-probe" class="btn-giant full-width-btn" onclick="selectHeightProbe()">PROBE</button>
+        </div>
+    </div>
+
+    <!-- --- SPACER (Pushes everything down) --- -->
+    <div class="spacer"></div>
+
+    <!-- --- 3. WIZARD CONTAINER (BOTTOM) --- -->
+    <div id="wizard-container">
+        
+        <!-- STEP 1: CHOOSE VOLUME -->
+        <div id="step-1" class="wizard-step">
+            <div class="step-title">1. behälter wählen</div>
+            <div class="grid-options">
+                <button class="btn-giant vol-btn" data-vol="120" onclick="selectVolume(120)">120 L</button>
+                <button class="btn-giant vol-btn" data-vol="240" onclick="selectVolume(240)" style="color: var(--secondary-accent);">240 L</button>
+                <button class="btn-giant vol-btn" data-vol="360" onclick="selectVolume(360)">360 L</button>
+                <button class="btn-giant vol-btn" data-vol="770" onclick="selectVolume(770)">770 L</button>
+                <button class="btn-giant vol-btn" data-vol="1100" onclick="selectVolume(1100)" style="color: var(--secondary-accent);">1100 L</button>
+                <button class="btn-giant vol-btn" data-vol="manual" onclick="goToVolumeNumpad()">EINGABE</button>
+            </div>
+        </div>
+
+        <!-- STEP 1B: CUSTOM VOLUME NUMPAD -->
+        <div id="step-1b" class="wizard-step hidden">
+            <div class="step-title">volumen eingeben</div>
+            <div class="numpad-container">
+                <div id="numpad-vol-display" class="numpad-display">0 Liter</div>
+                <div class="numpad-grid">
+                    <button class="btn-num" onclick="pressNum('vol', '7')">7</button>
+                    <button class="btn-num" onclick="pressNum('vol', '8')">8</button>
+                    <button class="btn-num" onclick="pressNum('vol', '9')">9</button>
+                    <button class="btn-num" onclick="pressNum('vol', '4')">4</button>
+                    <button class="btn-num" onclick="pressNum('vol', '5')">5</button>
+                    <button class="btn-num" onclick="pressNum('vol', '6')">6</button>
+                    <button class="btn-num" onclick="pressNum('vol', '1')">1</button>
+                    <button class="btn-num" onclick="pressNum('vol', '2')">2</button>
+                    <button class="btn-num" onclick="pressNum('vol', '3')">3</button>
+                    <button class="btn-num btn-num-action" onclick="pressNum('vol', 'C')">C</button>
+                    <button class="btn-num" onclick="pressNum('vol', '0')">0</button>
+                    <button class="btn-num btn-num-ok" onclick="submitVolumeNumpad()">OK ✔</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 2: CHOOSE HEIGHT SECTION 1 (MAIN SELECTION) -->
+        <div id="step-2" class="wizard-step hidden">
+            <div class="step-title">FÜLLHÖHE</div>
+            <div class="grid-options">
+                <button class="btn-giant height-sign-btn" data-sign-btn="voll" onclick="selectHeightVoll()">VOLL</button>
+                <button class="btn-giant height-sign-btn" data-sign-btn="+" onclick="selectHeightSign('+')">OBER Oberkante</button>
+                <button class="btn-giant height-sign-btn" data-sign-btn="leer" onclick="selectHeightLeer()">LEER</button>
+                <button class="btn-giant height-sign-btn" data-sign-btn="-" onclick="selectHeightSign('-')">UNTER Oberkante</button>
+            </div>
+        </div>
+
+        <!-- STEP 2-P1: CHOOSE HEIGHT SECTION 2 PAGE 1 (VALUES) -->
+        <div id="step-2-p1" class="wizard-step hidden">
+            <div class="step-title">FÜLLHÖHE</div>
+            <div class="grid-options">
+                <button class="btn-giant height-btn" data-height="10" onclick="selectHeight(10)"><span class="sign-span"></span>1-10 cm</button>
+                <button class="btn-giant height-btn" data-height="20" onclick="selectHeight(20)"><span class="sign-span"></span>11-20 cm</button>
+                <button class="btn-giant height-btn" data-height="30" onclick="selectHeight(30)"><span class="sign-span"></span>21-30 cm</button>
+                <button class="btn-giant height-btn" data-height="40" onclick="selectHeight(40)"><span class="sign-span"></span>31-40 cm</button>
+                <button class="btn-giant height-btn" data-height="50" onclick="selectHeight(50)"><span class="sign-span"></span>41-50 cm</button>
+                <button class="btn-giant height-btn" data-height="more" onclick="navigateTo(2.2)">WEITERE</button>
+            </div>
+        </div>
+
+        <!-- STEP 2-P2: CHOOSE HEIGHT SECTION 2 PAGE 2 (VALUES MORE) -->
+        <div id="step-2-p2" class="wizard-step hidden">
+            <div class="step-title">FÜLLHÖHE</div>
+            <div class="grid-options">
+                <button class="btn-giant height-btn" data-height="60" onclick="selectHeight(60)"><span class="sign-span"></span>51-60 cm</button>
+                <button class="btn-giant height-btn" data-height="70" onclick="selectHeight(70)"><span class="sign-span"></span>61-70 cm</button>
+                <button class="btn-giant height-btn" data-height="80" onclick="selectHeight(80)"><span class="sign-span"></span>71-80 cm</button>
+                <button class="btn-giant height-btn" data-height="90" onclick="selectHeight(90)"><span class="sign-span"></span>81-90 cm</button>
+                <button class="btn-giant height-btn" data-height="100" onclick="selectHeight(100)"><span class="sign-span"></span>91-100 cm</button>
+                <button class="btn-giant height-btn" data-height="manual" onclick="goToHeightNumpad()">EINGABE</button>
+            </div>
+        </div>
+
+        <!-- STEP 2B: CUSTOM HEIGHT NUMPAD -->
+        <div id="step-2b" class="wizard-step hidden">
+            <div class="step-title">FÜLLHÖHE</div>
+            <div class="numpad-container">
+                <div id="numpad-height-display" class="numpad-display">0 cm</div>
+                <div class="numpad-grid">
+                    <button class="btn-num" onclick="pressNum('height', '7')">7</button>
+                    <button class="btn-num" onclick="pressNum('height', '8')">8</button>
+                    <button class="btn-num" onclick="pressNum('height', '9')">9</button>
+                    <button class="btn-num" onclick="pressNum('height', '4')">4</button>
+                    <button class="btn-num" onclick="pressNum('height', '5')">5</button>
+                    <button class="btn-num" onclick="pressNum('height', '6')">6</button>
+                    <button class="btn-num" onclick="pressNum('height', '1')">1</button>
+                    <button class="btn-num" onclick="pressNum('height', '2')">2</button>
+                    <button class="btn-num" onclick="pressNum('height', '3')">3</button>
+                    <button class="btn-num btn-num-action" onclick="pressNum('height', 'C')">C</button>
+                    <button class="btn-num" onclick="pressNum('height', '0')">0</button>
+                    <button class="btn-num btn-num-ok" onclick="submitHeightNumpad()">OK ✔</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- STEP 3: SUMMARY & SAVE -->
+        <div id="step-3" class="wizard-step hidden">
+            <div class="step-title">3. bestätigen</div>
+            
+            <button class="btn-refresh-timestamp" onclick="refreshTimestamp()">ZEITSTEMPEL AKTUALISIEREN 🔄</button>
+            
+            <div class="summary-box">
+                <div class="summary-item">
+                    <span class="summary-label">Zeitstempel:</span>
+                    <span class="summary-value" id="summary-timestamp">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Volumen:</span>
+                    <span class="summary-value" id="summary-volume">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Füllhöhe:</span>
+                    <span class="summary-value" id="summary-height">-</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">GPS-Position:</span>
+                    <span class="summary-value" id="summary-gps" style="font-size: 1.2rem;">suche Signal... 🛰️</span>
+                </div>
+            </div>
+
+            <div class="note-container">
+                <textarea id="note-field" class="note-input" placeholder="Optionale Notiz..." rows="1.5"></textarea>
+            </div>
+
+            <button class="btn-save" onclick="saveData()">SPEICHERN ✔</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- NAVIGATION STATE MACHINE ---
+        let navigationStack = [1];
+        let currentStep = 1;
+
+        let selectedVolume = null;
+        let selectedHeight = null;
+        let selectedHeightSign = ""; // State for sign in section 2 (+ or -)
+        let isProbe = false; // Flag to check if "PROBE" was chosen
+        let isStart = false; // Flag for START
+        let isEnde = false;  // Flag for ENDE
+        let frozenTimestamp = null; // Variable to store static timestamp on page 3
+
+        let numpadVolValue = "";
+        let numpadHeightValue = "";
+
+        // GPS state variables
+        let currentLatitude = null;
+        let currentLongitude = null;
+
+        window.onload = function() {
+            window.history.replaceState({step: 1}, "");
+            updateStepVisibility(); // Run on initial startup to ensure visibility of first step top elements
+        };
+
+        window.onpopstate = function(event) {
+            // Android Back Button Logic
+            if (navigationStack.length > 1) {
+                navigationStack.pop();
+                currentStep = navigationStack[navigationStack.length - 1];
+                updateStepVisibility(true);
+            }
+        };
+
+        // --- INDEXED DB SETUP ---
+        let db;
+        const dbRequest = indexedDB.open("MuelldatenDB", 1);
+
+        dbRequest.onupgradeneeded = function(event) {
+            db = event.target.result;
+            if (!db.objectStoreNames.contains("begehungen")) {
+                db.createObjectStore("begehungen", { keyPath: "id", autoIncrement: true });
+            }
+        };
+
+        dbRequest.onsuccess = function(event) {
+            db = event.target.result;
+            updateUI();
+        };
+
+        // --- NAVIGATION CONTROLLER ---
+        function navigateTo(nextStep) {
+            navigationStack.push(nextStep);
+            currentStep = nextStep;
+            window.history.pushState({step: currentStep}, "");
+            updateStepVisibility();
+        }
+
+        function goBack() {
+            window.history.back();
+        }
+
+        function updateStepVisibility(isBackAction = false) {
+            // Hide all top steps and bottom steps
+            document.querySelectorAll('.top-wizard-step').forEach(step => step.classList.add('hidden'));
+            document.querySelectorAll('.wizard-step').forEach(step => step.classList.add('hidden'));
+            
+            let stepId = currentStep;
+            if (currentStep === 1.5) stepId = "1b";
+            if (currentStep === 2) stepId = "2";
+            if (currentStep === 2.1) stepId = "2-p1";
+            if (currentStep === 2.2) stepId = "2-p2";
+            if (currentStep === 2.5) stepId = "2b";
+            if (currentStep === 3) stepId = "3";
+            
+            document.getElementById(`step-${stepId}`).classList.remove('hidden');
+
+            // Show current top step if it exists
+            const topStepEl = document.getElementById(`top-step-${stepId}`);
+            if (topStepEl) {
+                topStepEl.classList.remove('hidden');
+                document.getElementById('top-wizard-container').classList.remove('hidden');
+            } else {
+                document.getElementById('top-wizard-container').classList.add('hidden');
+            }
+
+            const backBtnContainer = document.getElementById('back-button-container');
+            const backBtn = document.getElementById('nav-back-btn');
+            
+            // Only display back button container if we are beyond step 1
+            if (navigationStack.length > 1) {
+                backBtnContainer.classList.remove('hidden');
+                backBtn.classList.remove('hidden');
+            } else {
+                backBtnContainer.classList.add('hidden');
+                backBtn.classList.add('hidden');
+            }
+
+            // Universal highlights on navigation
+            if (currentStep === 1) {
+                highlightStep1Selection();
+            } else if (currentStep === 2) {
+                highlightStep2SignSelection();
+            } else if (currentStep === 2.1 || currentStep === 2.2) {
+                updateHeightButtonLabels();
+                highlightStep2Selection();
+            }
+        }
+
+        // --- UNIVERSAL HIGHLIGHT CONTROLLERS ---
+        function highlightStep1Selection() {
+            document.querySelectorAll('.vol-btn').forEach(btn => {
+                btn.classList.remove('previously-selected');
+            });
+            document.getElementById('top-btn-start').classList.remove('previously-selected');
+            document.getElementById('top-btn-ende').classList.remove('previously-selected');
+            document.getElementById('top-btn-notiz').classList.remove('previously-selected');
+            
+            if (selectedVolume !== null) {
+                if (selectedVolume === 999 && selectedHeight === 999) {
+                    if (isStart) {
+                        document.getElementById('top-btn-start').classList.add('previously-selected');
+                    } else if (isEnde) {
+                        document.getElementById('top-btn-ende').classList.add('previously-selected');
+                    } else {
+                        document.getElementById('top-btn-notiz').classList.add('previously-selected');
+                    }
+                } else {
+                    const mappedVol = [120, 240, 360, 770, 1100];
+                    if (mappedVol.includes(selectedVolume)) {
+                        const btn = document.querySelector(`.vol-btn[data-vol="${selectedVolume}"]`);
+                        if (btn) btn.classList.add('previously-selected');
+                    } else {
+                        const btn = document.querySelector('.vol-btn[data-vol="manual"]');
+                        if (btn) btn.classList.add('previously-selected');
+                    }
+                }
+            }
+        }
+
+        // --- GPS CONTROLLER (SILENT BACKGROUND ORTUNG) ---
+        function requestGPS() {
+            currentLatitude = null;
+            currentLongitude = null;
+            const gpsDisplay = document.getElementById('summary-gps');
+            
+            if (gpsDisplay) {
+                gpsDisplay.textContent = "suche Signal... 🛰️";
+                gpsDisplay.style.color = "var(--secondary-accent)";
+            }
+
+            if (!navigator.geolocation) {
+                if (gpsDisplay) {
+                    gpsDisplay.textContent = "nicht unterstützt ❌";
+                    gpsDisplay.style.color = "var(--danger-color)";
+                }
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    currentLatitude = position.coords.latitude;
+                    currentLongitude = position.coords.longitude;
+                    if (gpsDisplay) {
+                        gpsDisplay.textContent = `${currentLatitude.toFixed(6)}, ${currentLongitude.toFixed(6)} ✔`;
+                        gpsDisplay.style.color = "var(--success-color)";
+                    }
+                },
+                function(error) {
+                    if (gpsDisplay) {
+                        gpsDisplay.textContent = "nicht verfügbar ❌";
+                        gpsDisplay.style.color = "var(--danger-color)";
+                    }
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        function highlightStep2SignSelection() {
+            document.querySelectorAll('.height-sign-btn').forEach(btn => {
+                btn.classList.remove('previously-selected');
+            });
+            const probeBtn = document.getElementById('top-btn-probe');
+            if (probeBtn) probeBtn.classList.remove('previously-selected');
+            
+            if (isProbe) {
+                if (probeBtn) probeBtn.classList.add('previously-selected');
+            } else if (selectedHeight === 0) {
+                const btn = document.querySelector('.height-sign-btn[data-sign-btn="voll"]');
+                if (btn) btn.classList.add('previously-selected');
+            } else if (selectedHeight === 999) {
+                const btn = document.querySelector('.height-sign-btn[data-sign-btn="leer"]');
+                if (btn) btn.classList.add('previously-selected');
+            } else if (selectedHeightSign) {
+                const btn = document.querySelector(`.height-sign-btn[data-sign-btn="${selectedHeightSign}"]`);
+                if (btn) btn.classList.add('previously-selected');
+            }
+        }
+
+        function highlightStep2Selection() {
+            document.querySelectorAll('.height-btn').forEach(btn => {
+                btn.classList.remove('previously-selected');
+            });
+            
+            if (selectedHeight !== null && selectedHeight !== 0 && selectedHeight !== 999) {
+                const absHeight = Math.abs(selectedHeight);
+                const mappedHeights = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+                if (mappedHeights.includes(absHeight)) {
+                    const btn = document.querySelector(`.height-btn[data-height="${absHeight}"]`);
+                    if (btn) {
+                        btn.classList.add('previously-selected');
+                    } else {
+                        // Highlight "WEITERE" on Page 1 if selection is on Page 2
+                        if (currentStep === 2.1 && [60, 70, 80, 90, 100].includes(absHeight)) {
+                            const btnMore = document.querySelector('.height-btn[data-height="more"]');
+                            if (btnMore) btnMore.classList.add('previously-selected');
+                        }
+                    }
+                } else {
+                    // Manual custom height integer
+                    const btnManual = document.querySelector('.height-btn[data-height="manual"]');
+                    if (btnManual) {
+                        btnManual.classList.add('previously-selected');
+                    } else {
+                        if (currentStep === 2.1) {
+                            const btnMore = document.querySelector('.height-btn[data-height="more"]');
+                            if (btnMore) btnMore.classList.add('previously-selected');
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- STEP 1 ACTIONS ---
+        function selectVolume(volume) {
+            // Smart Reset: Reset step 2 data only if previous selection was a special one (START/ENDE/NOTIZ)
+            if (selectedVolume === 999) {
+                selectedHeight = null;
+                selectedHeightSign = "";
+                isProbe = false;
+                isStart = false;
+                isEnde = false;
+            }
+            selectedVolume = volume;
+            navigateTo(2);
+        }
+
+        // --- NUMPAD CONTROLLER ---
+        function goToVolumeNumpad() {
+            // Smart Reset: Reset step 2 data only if previous selection was a special one (START/ENDE/NOTIZ)
+            if (selectedVolume === 999) {
+                selectedHeight = null;
+                selectedHeightSign = "";
+                isProbe = false;
+                isStart = false;
+                isEnde = false;
+            }
+            numpadVolValue = "";
+            document.getElementById('numpad-vol-display').textContent = "0 Liter";
+            navigateTo(1.5);
+        }
+
+        function selectNotiz() {
+            isProbe = false;
+            isStart = false;
+            isEnde = false;
+            selectedVolume = 999;
+            selectedHeight = 999;
+            selectedHeightSign = "";
+            proceedToSummary();
+        }
+
+        function selectStart() {
+            isProbe = false;
+            isStart = true;
+            isEnde = false;
+            selectedVolume = 999;
+            selectedHeight = 999;
+            selectedHeightSign = "";
+            proceedToSummary();
+        }
+
+        // --- STEP 2 SECTION 1 ACTIONS ---
+        function selectHeightProbe() {
+            isProbe = true;
+            isStart = false;
+            isEnde = false;
+            selectedHeight = 999;
+            selectedHeightSign = "";
+            proceedToSummary();
+        }
+
+        function selectHeightVoll() {
+            isProbe = false;
+            isStart = false;
+            isEnde = false;
+            selectedHeight = 0;
+            selectedHeightSign = "";
+            proceedToSummary();
+        }
+
+        function selectHeightLeer() {
+            isProbe = false;
+            isStart = false;
+            isEnde = false;
+            selectedHeight = 999;
+            selectedHeightSign = "";
+            proceedToSummary();
+        }
+
+        function selectEnde() {
+            isProbe = false;
+            isStart = false;
+            isEnde = true;
+            selectedVolume = 999;
+            selectedHeight = 999;
+            selectedHeightSign = "";
+            proceedToSummary();
+        }
+
+        function selectHeightSign(sign) {
+            isProbe = false;
+            isStart = false;
+            isEnde = false;
+            selectedHeightSign = sign;
+            navigateTo(2.1);
+        }
+
+        // --- STEP 2 SECTION 2 ACTIONS ---
+        function updateHeightButtonLabels() {
+            const prefix = selectedHeightSign ? selectedHeightSign + " " : "";
+            document.querySelectorAll('.sign-span').forEach(span => {
+                span.textContent = prefix;
+            });
+        }
+
+        function pressNum(type, key) {
+            let displayId = type === 'vol' ? 'numpad-vol-display' : 'numpad-height-display';
+            let currentVal = type === 'vol' ? numpadVolValue : numpadHeightValue;
+
+            if (key === 'C') {
+                currentVal = "";
+            } else {
+                if (currentVal.length < 5) {
+                    currentVal += key;
+                }
+            }
+
+            if (type === 'vol') {
+                numpadVolValue = currentVal;
+                document.getElementById(displayId).textContent = (numpadVolValue || "0") + " Liter";
+            } else {
+                numpadHeightValue = currentVal;
+                const prefix = selectedHeightSign ? selectedHeightSign + " " : "";
+                document.getElementById(displayId).textContent = prefix + (numpadHeightValue || "0") + " cm";
+            }
+        }
+
+        function submitVolumeNumpad() {
+            if (!numpadVolValue || parseInt(numpadVolValue) === 0) {
+                alert("Bitte geben Sie ein gültiges Volumen ein.");
+                return;
+            }
+            selectedVolume = parseInt(numpadVolValue);
+            navigateTo(2);
+        }
+
+        function selectHeight(heightCode) {
+            if (selectedHeightSign === '-') {
+                selectedHeight = -Math.abs(heightCode);
+            } else {
+                selectedHeight = Math.abs(heightCode);
+            }
+            proceedToSummary();
+        }
+
+        function goToHeightNumpad() {
+            numpadHeightValue = "";
+            const prefix = selectedHeightSign ? selectedHeightSign + " " : "";
+            document.getElementById('numpad-height-display').textContent = prefix + "0 cm";
+            navigateTo(2.5);
+        }
+
+        function submitHeightNumpad() {
+            if (!numpadHeightValue) {
+                alert("Bitte geben Sie eine Höhe ein.");
+                return;
+            }
+            const val = parseInt(numpadHeightValue);
+            if (selectedHeightSign === '-') {
+                selectedHeight = -Math.abs(val);
+            } else {
+                selectedHeight = Math.abs(val);
+            }
+            proceedToSummary();
+        }
+
+        // --- STEP 3 SUMMARY & SAVE ---
+        function updateFrozenTimestamp() {
+            frozenTimestamp = getLocalISOString();
+            const timePart = frozenTimestamp.split('T')[1].substring(0, 8);
+            document.getElementById('summary-timestamp').textContent = timePart;
+        }
+
+        function refreshTimestamp() {
+            updateFrozenTimestamp();
+            requestGPS(); // Updates location along with timestamp
+        }
+
+        function proceedToSummary() {
+            updateFrozenTimestamp();
+            requestGPS(); // Geolocation starts automatically when entering step 3
+            document.getElementById('summary-volume').textContent = mapVolumeToText(selectedVolume);
+            
+            // Generate standard height text logic based on current flags
+            let currentNote = "";
+            if (isProbe) currentNote = "Probe";
+            else if (isStart) currentNote = "start";
+            else if (isEnde) currentNote = "ende";
+            
+            document.getElementById('summary-height').textContent = mapHeightToText(selectedHeight, selectedVolume, currentNote);
+            
+            // Set auto-fill note
+            document.getElementById('note-field').value = currentNote;
+            
+            navigateTo(3);
+        }
+
+        function saveData() {
+            const note = document.getElementById('note-field').value.trim();
+            const timestamp = frozenTimestamp || getLocalISOString();
+
+            const transaction = db.transaction(["begehungen"], "readwrite");
+            const store = transaction.objectStore("begehungen");
+
+            const record = {
+                timestamp: timestamp,
+                volume: selectedVolume,
+                height: selectedHeight,
+                note: note,
+                latitude: currentLatitude,
+                longitude: currentLongitude
+            };
+
+            store.add(record);
+
+            transaction.oncomplete = function() {
+                window.history.go(-(navigationStack.length - 1));
+                
+                selectedVolume = null;
+                selectedHeight = null;
+                selectedHeightSign = "";
+                isProbe = false;
+                isStart = false;
+                isEnde = false;
+                frozenTimestamp = null;
+                currentLatitude = null;
+                currentLongitude = null;
+                navigationStack = [1];
+                currentStep = 1;
+                updateStepVisibility();
+                updateUI();
+                
+                if (navigator.vibrate) {
+                    navigator.vibrate(150);
+                }
+            };
+        }
+
+        // --- VALUE TRANSLATORS ---
+        function mapHeightToText(val, volVal = null, noteVal = null) {
+            if (val === null) return "-";
+            if (val === 999) {
+                if (volVal === 999) return "-"; // Returns "-" for START, ENDE and NOTIZ
+                if (noteVal === "Probe") return "Probe";
+                return "leer";
+            }
+            if (val === 0) return "voll";
+            
+            const absVal = Math.abs(val);
+            const prefix = val < 0 ? "- " : (val > 0 ? "+ " : "");
+            
+            if ([10, 20, 30, 40, 50, 60, 70, 80, 90, 100].includes(absVal)) {
+                return `${prefix}${absVal - 9}-${absVal} cm`;
+            }
+            return prefix + absVal + " cm";
+        }
+
+        // --- EXTRAS OVERLAY SYSTEM (COLLAPSIBLE / FULL SCREEN) ---
+        function toggleAdminDrawer() {
+            const drawer = document.getElementById('admin-drawer');
+            const wizard = document.getElementById('wizard-container');
+            const backBtnContainer = document.getElementById('back-button-container');
+            const toggleBtn = document.querySelector('.btn-toggle-admin');
+
+            drawer.classList.toggle('hidden');
+            
+            if (drawer.classList.contains('hidden')) {
+                wizard.classList.remove('hidden');
+                updateStepVisibility(); 
+                toggleBtn.textContent = "Extras";
+            } else {
+                wizard.classList.add('hidden');
+                backBtnContainer.classList.add('hidden'); // Fully hides on full-screen Extras
+                document.getElementById('top-wizard-container').classList.add('hidden'); // Hide top wizard container too!
+                toggleBtn.textContent = "Schließen";
+            }
+        }
+
+        function mapVolumeToText(val) {
+            if (val === null) return "-";
+            if (val === 999) return "-";
+            return val + " L";
+        }
+
+        function updateUI() {
+            if (!db) return;
+
+            const transaction = db.transaction(["begehungen"], "readonly");
+            const store = transaction.objectStore("begehungen");
+            const request = store.getAll();
+
+            request.onsuccess = function() {
+                const data = request.result;
+                document.getElementById('db-counter').textContent = `Einträge: ${data.length}`;
+                
+                const tbody = document.getElementById('data-table-body');
+                tbody.innerHTML = "";
+                
+                data.slice().reverse().forEach(row => {
+                    const tr = document.createElement('tr');
+                    const heightText = mapHeightToText(row.height, row.volume, row.note);
+                    
+                    tr.innerHTML = `
+                        <td>${row.timestamp.split('T')[1].substring(0, 8)}</td>
+                        <td>${mapVolumeToText(row.volume)}</td>
+                        <td>${heightText}</td>
+                        <td style="color: #bbb; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${row.note || ''}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            };
+        }
+
+        // --- EXPORT TO CSV (TRUE LONG FORMAT) ---
+        function exportToCSV() {
+            const transaction = db.transaction(["begehungen"], "readonly");
+            const store = transaction.objectStore("begehungen");
+            const request = store.getAll();
+
+            request.onsuccess = function() {
+                const data = request.result;
+                if (data.length === 0) {
+                    alert("Keine Daten vorhanden.");
+                    return;
+                }
+
+                let csvContent = "data:text/csv;charset=utf-8,";
+                csvContent += "ID;Zeitstempel;Parameter;Wert\r\n";
+
+                data.forEach(row => {
+                    csvContent += `${row.id};${row.timestamp};Volumen_L;${row.volume}\r\n`;
+                    csvContent += `${row.id};${row.timestamp};Fuellhoehe_cm;${row.height}\r\n`;
+                    
+                    if (row.latitude !== undefined && row.latitude !== null) {
+                        csvContent += `${row.id};${row.timestamp};GPS_Breitengrad;${row.latitude}\r\n`;
+                    }
+                    if (row.longitude !== undefined && row.longitude !== null) {
+                        csvContent += `${row.id};${row.timestamp};GPS_Laengengrad;${row.longitude}\r\n`;
+                    }
+                    
+                    if (row.note && row.note.trim() !== "") {
+                        const cleanNote = row.note.replace(/;/g, ",").replace(/\r?\n|\r/g, " ");
+                        csvContent += `${row.id};${row.timestamp};Notiz;${cleanNote}\r\n`;
+                    }
+                });
+
+                const now = new Date();
+                const pad = (num) => String(num).padStart(2, '0');
+                const dateStr = now.toISOString().slice(0, 10);
+                const timeStr = `${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+                
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `BOKU_Begehung_${dateStr}_${timeStr}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+        }
+
+        function clearDatabase() {
+            if (confirm("Alle lokalen Einträge unwiderruflich löschen? Vergewissere dich vorab, ob die CSV exportiert wurde!")) {
+                const transaction = db.transaction(["begehungen"], "readwrite");
+                const store = transaction.objectStore("begehungen");
+                store.clear().onsuccess = function() {
+                    alert("Gelöscht.");
+                    updateUI();
+                    toggleAdminDrawer();
+                };
+            }
+        }
+
+        // --- UTILITY ---
+        function getLocalISOString() {
+            const tzoffset = (new Date()).getTimezoneOffset() * 60000;
+            const localISOTime = (new Date(Date.now() - tzoffset)).toISOString().slice(0, -1);
+            
+            const offsetHours = Math.abs(Math.floor((new Date()).getTimezoneOffset() / 60));
+            const offsetMinutes = Math.abs((new Date()).getTimezoneOffset() % 60);
+            const sign = (new Date()).getTimezoneOffset() > 0 ? "-" : "+";
+            const pad = (num) => String(num).padStart(2, '0');
+            
+            return `${localISOTime}${sign}${pad(offsetHours)}:${pad(offsetMinutes)}`;
+        }
+    </script>
+</body>
+</html>
